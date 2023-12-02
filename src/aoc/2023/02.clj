@@ -19,4 +19,17 @@
   [input]
   (transduce (keep valid-game-id) + input))
 
-(comment (part-1 data))
+(defn game-power
+  [line]
+  (let [min-game-cubes (reduce (fn [acc [_ n colour]]
+                                 (update acc colour (fnil max 0) (Integer/parseInt n)))
+                               {}
+                               (re-seq #"(\d+) (\w+)" line))]
+    (apply * (vals min-game-cubes))))
+
+(defn part-2
+  [input]
+  (transduce (map game-power) + input))
+
+(comment (part-1 data)
+         (part-2 data))
