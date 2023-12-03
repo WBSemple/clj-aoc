@@ -1,6 +1,5 @@
 (ns aoc.2023.03
-  (:require [aoc.common :as common]
-            [clojure.math.combinatorics :refer [cartesian-product]]))
+  (:require [aoc.common :as common]))
 
 (def data (common/data))
 
@@ -39,10 +38,11 @@
 
 (defn part-number-adjacent-coordinates
   [y indexed-numerals]
-  (cartesian-product (range (-> indexed-numerals first first dec)
-                            (-> indexed-numerals last first (+ 2)))
-                     (range (dec y)
-                            (+ y 2))))
+  (let [xs (range (-> indexed-numerals first first dec)
+                  (-> indexed-numerals last first (+ 2)))]
+    (concat (map #(vector % (dec y)) xs)
+            (map #(vector % y) ((juxt first last) xs))
+            (map #(vector % (inc y)) xs))))
 
 (defn indexed-numerals->int
   [indexed-numerals]
