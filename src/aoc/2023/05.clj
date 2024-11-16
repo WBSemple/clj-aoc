@@ -37,5 +37,40 @@
 (defn part-1 []
   (apply min (map seed->location seeds)))
 
+(defn shift-range
+  [[x1 x2] mapping]
+  (loop [x1 x1
+         mapping mapping
+         acc []]
+    (if (> x1 x2)
+      acc
+      (let [[[y1 y2] offset] (first mapping)]
+        (cond (or (nil? y1) (< x2 y1))
+              (conj acc [x1 x2])
+
+              (< y2 x1)
+              (recur x1 (rest mapping) acc)
+
+              (< x1 (dec y1))
+              (recur y1 mapping (conj acc [x1 (dec y1)]))
+
+              :else
+              (let [z2 (min x2 y2)]
+                (recur (inc z2) mapping (conj acc [(+ x1 offset) (+ z2 offset)]))))))))
+
+(defn part-2 []
+  (let [mappings (mapv #(sort-by ffirst %) mappings)
+        seed-ranges (->> (partition 2 seeds)
+                         (mapv (fn [[start len]]
+                                 [start (+ start len)])))]
+    (->> (reduce
+           (fn [ranges mapping]
+             (mapcat #(shift-range % mapping) ranges))
+           seed-ranges
+           mappings)
+         (map first)
+         (reduce min))))
+
 (comment (part-1)
+         (part-2)
          )
