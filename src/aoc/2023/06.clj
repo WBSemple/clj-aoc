@@ -2,25 +2,28 @@
   (:require [aoc.common :as common]
             [clojure.string :as str]))
 
-(def races
-  (->> (common/data)
-       (map #(->> (str/split % #" +")
-                  (rest)
-                  (map ^[String] Integer/parseInt)))
-       (apply mapv vector)))
+(def data (common/data))
 
 ;; ( t - v ) * v > s
 ;; (t - sqrt(t^2 - 4s))/2 < v < (t + sqrt(t^2 - 4 s))/2
 
 (defn race->solutions
-  [[t s]]
-  (let [t2-4s (Math/sqrt (- (* t t) (* 4 s)))]
-    (- (int (Math/ceil (/ (+ t t2-4s) 2)))
-       (int (Math/floor (/ (- t t2-4s) 2)))
+  [t s]
+  (let [discriminant (Math/sqrt (- (* t t) (* 4 s)))]
+    (- (int (Math/ceil (/ (+ t discriminant) 2)))
+       (int (Math/floor (/ (- t discriminant) 2)))
        1)))
 
 (defn part-1 []
-  (apply * (map race->solutions races)))
+  (->> data
+       (map #(->> (str/split % #" +") (rest) (map parse-long)))
+       (apply map race->solutions)
+       (apply *)))
+
+(defn part-2 []
+  (->> (map #(parse-long (str/replace % #"[^\d]" "")) data)
+       (apply race->solutions)))
 
 (comment (part-1)
+         (part-2)
          )
