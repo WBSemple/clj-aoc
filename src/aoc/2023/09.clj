@@ -19,4 +19,16 @@
 (defn part-1 []
   (transduce (map next-value) + data))
 
-(comment (part-1))
+(defn previous-value
+  [xs]
+  (->> (iterate steps xs)
+       (take-while #(not (every? zero? %)))
+       (map first)
+       (reverse)
+       (reduce #(- %2 %1))))
+
+(defn part-2 []
+  (transduce (map previous-value) + data))
+
+(comment (part-1)
+         (part-2))
