@@ -1,3 +1,6 @@
-{:deps {org.clojure/clojure {:mvn/version "1.11.1"}}
+{:deps {com.dean/interval-tree {:mvn/version "0.1.2"}
+        org.clojure/clojure {:mvn/version "1.12.0"}
+        org.clojure/math.combinatorics {:mvn/version "0.2.0"}
+        org.clojure/math.numeric-tower {:mvn/version "0.0.5"}}
 
  :paths ["src" "resources"]}
