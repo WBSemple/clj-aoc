@@ -3,12 +3,15 @@
 
 (def data (common/data))
 
-
-(defn part-1 []
+(defn solution
+  [most?]
   (->> (map ^[String] Integer/parseInt data)
        (frequencies)
-       (sort-by last #(compare %2 %1))
+       (sort-by last (if most? #(compare %2 %1) compare))
        (take 3)
        (transduce (map first) *)))
 
-(part-1)
+(comment
+  (solution true)
+  (solution false)
+ )
