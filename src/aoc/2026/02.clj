@@ -25,6 +25,16 @@
   (total-distance "vbgyor")
   (total-distance "vvvvvv")
   (total-distance (first data))
-
   )
 
+(defn max-distance
+  [program]
+  (total-distance (sort-by #(distance 0 (waypoint->position %)) #(compare %2 %1) program)))
+
+(comment
+  (max-distance "rybryb")
+  (max-distance "vrvbvg")
+  (max-distance "groovyyoyo")
+  (max-distance "roygbvroygbvroygbv")
+  (max-distance (first data))
+  )
