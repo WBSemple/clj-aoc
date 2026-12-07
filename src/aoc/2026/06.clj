@@ -45,6 +45,51 @@
                  next-diagonal)
                (inc times))))))
 
+(defn raw-coords []
+  (loop [last-lights #{}
+         col         (reduce (fn [acc _]
+                               (conj acc (->> (light->neighbours (peek acc))
+                                              (some #(when (and (not= % (get acc (- (count acc) 2)))
+                                                                (< (count (light->neighbours %)) 4))
+                                                       %)))))
+                             [corner (first (light->neighbours corner))]
+                             (range 2 size))
+         x           0
+         coords      {}]
+    (if (= (count coords) 4)
+      coords
+      (let [lights   (set col)
+            next-col (mapv #(first (set/difference (light->neighbours %) last-lights lights)) col)]
+        (recur lights next-col (inc x)
+               (->> (set/intersection #{1 2 3 2026} lights)
+                    (into coords (map #(vector % [x (.indexOf col %)])))))))))
+
+(def target-coords {1 [47 30]
+                    2 [29 59]
+                    3 [56 35]})
+
+(defn rotate
+  [[x y]]
+  [(- y) x])
+
+(defn flip
+  [[x y]]
+  [(- x) y])
+
+(defn triangulate-2026 []
+  (let [raw          (raw-coords)
+        rotations    (take 4 (iterate #(update-vals % rotate) raw))
+        orientations (concat rotations (map #(update-vals % flip) rotations))]
+    (some (fn [coords]
+            (let [offset (mapv - (target-coords 1) (coords 1))
+                  translate  #(mapv + % offset)]
+              (when (and (= (translate (coords 2)) (target-coords 2))
+                         (= (translate (coords 3)) (target-coords 3)))
+                (translate (coords 2026)))))
+          orientations)))
+
 (comment
   (centre)
+  (raw-coords)
+  (triangulate-2026)
   )
