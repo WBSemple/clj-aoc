@@ -1,10 +1,9 @@
 (ns aoc.common
   (:require [clojure.java.io :as io]
             [clojure.string :as str])
-  (:import [java.io File]
-           [java.time LocalDate]))
+  (:import [java.time LocalDate]))
 
-(def package (File/.getParentFile (io/file *file*)))
+(def package "src/aoc")
 
 (defn txt-path
   [year day]
