@@ -1,32 +1,84 @@
 (ns aoc.2026.09
   (:require [aoc.common :as common]
-            [clojure.set :as set]))
+            [clojure.set :as set]
+            [clojure.string :as str]))
 
-(def input (mapv vec (common/data)))
+(def data (common/data))
 
 (defn print-board
   [board]
-  (run! #(apply println %) board))
+  (run! #(-> (apply str %)
+             (str/replace \. \·)
+             (str/replace \7 \┐)
+             (str/replace \F \┌)
+             (str/replace \L \└)
+             (str/replace \J \┘)
+             (str/replace \- \─)
+             (str/replace \| \│)
+             (println))
+        board))
 
-(def direction->connecting-shapes
-  {:up #{\| \7 \F}
-   :down #{\| \J \L}
-   :left #{\- \F \L}
-   :right #{\- \7 \J}})
+(def opposite {:left :right
+               :right :left
+               :up :down
+               :down :up})
+
+(def shape->connections
+  {\| #{:up :down}
+   \J #{:up :left}
+   \L #{:up :right}
+   \7 #{:down :left}
+   \F #{:down :right}
+   \- #{:left :right}})
 
 (def connections->shape
-  {#{:up :down} \|
-   #{:up :left} \J
-   #{:up :right} \L
-   #{:down :left} \7
-   #{:down :right} \F
-   #{:left :right} \-})
+  (into {} (map (juxt second first)) shape->connections))
+
+(defn move
+  [[y x] direction]
+  (case direction
+    :up [(dec y) x]
+    :down [(inc y) x]
+    :left [y (dec x)]
+    :right [y (inc x)]))
+
+(defn neighbours
+  [cursor]
+  (into {} (map (juxt identity #(move cursor %))) [:up :down :left :right]))
+
+(defn categorise-directions
+  [board direction->yx]
+  (reduce (fn [acc [direction yx]]
+            (let [shape (get-in board yx)]
+              (update acc
+                      (cond (= shape \.)
+                            :damaged
+                            (-> (shape->connections shape)
+                                (contains? (opposite direction)))
+                            :connecting
+                            :else
+                            :blocking)
+                      (fnil conj #{})
+                      direction)))
+          {}
+          direction->yx))
+
+(defn trace-line
+  [board start direction]
+  (loop [cursor   (move start direction)
+         approach (opposite direction)]
+    (when-not (= start cursor)
+      (when-let [shape (get-in board cursor)]
+        (if-let [connections (shape->connections shape)]
+          (let [direction (first (disj connections approach))]
+            (recur (move cursor direction) (opposite direction)))
+          cursor)))))
 
 (defn fill-board
-  [board]
+  [board & full?]
   (let [height (count board)
         width  (count (first board))]
-    (loop [board    board
+    (loop [board    (mapv vec board)
            to-check (into #{}
                           (filter #(= \. (get-in board %)))
                           (for [y (range height)
@@ -34,33 +86,29 @@
                             [y x]))]
       (if (empty? to-check)
         board
-        (let [[y x :as cursor] (first to-check)
-              direction->coords {:up [(dec y) x]
-                                 :down [(inc y) x]
-                                 :left [y (dec x)]
-                                 :right [y (inc x)]}
-              {:keys [connecting blocking damaged]
-               :as _->directions} (reduce (fn [acc [direction coords]]
-                                            (let [shape (get-in board coords)]
-                                              (update acc
-                                                      (cond (= shape \.)
-                                                            :damaged
-                                                            (-> (direction->connecting-shapes direction)
-                                                                (contains? shape))
-                                                            :connecting
-                                                            :else
-                                                            :blocking)
-                                                      (fnil conj #{})
-                                                      direction)))
-                                          {}
-                                          direction->coords)
-              shape             (cond (= (count connecting) 2)
-                                      (connections->shape connecting)
-                                      (= (count blocking) 2)
-                                      (connections->shape (set/difference #{:up :down :left :right} blocking)))]
-          (if shape
-            (recur (assoc-in board cursor shape) (into (disj to-check cursor) (map direction->coords) damaged))
-            (recur board (disj to-check cursor))))))))
+        (let [cursor        (first to-check)
+              direction->yx (neighbours cursor)
+              {:keys [connecting blocking damaged]} (categorise-directions board direction->yx)]
+          (if-let [shape (cond (= (count connecting) 2)
+                               (connections->shape connecting)
+                               (= (count blocking) 2)
+                               (connections->shape (set/difference #{:up :down :left :right} blocking)))]
+            (recur (assoc-in board cursor shape)
+                   (-> (disj to-check cursor)
+                       (into (map direction->yx) damaged)
+                       (cond-> full? (into (keep #(trace-line board cursor %)) connecting))))
+            (if (and full? (= (count damaged) 2))
+              (let [looping-yx (trace-line board cursor (first connecting))]
+                (if-let [looping-direction (get (into {} (map #(vector (direction->yx %) %)) damaged)
+                                                looping-yx)]
+                  (let [direction (first (disj damaged looping-direction))
+                        shape     (connections->shape (conj connecting direction))]
+                    (recur (assoc-in board cursor shape)
+                           (conj (disj to-check cursor)
+                                 looping-yx
+                                 (move cursor direction))))
+                  (recur board (disj to-check cursor))))
+              (recur board (disj to-check cursor)))))))))
 
 (def shape->base-print-time
   {\| 2
@@ -91,6 +139,8 @@
              board))
 
 (comment
-  (print-board (fill-board input))
-  (board-print-time (fill-board input))
+  (print-board (fill-board data))
+  (board-print-time (fill-board data))
+  (print-board (fill-board data true))
+  (board-print-time (fill-board data true))
   )
